@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Piano Rhythm & Theory Studio</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.18);
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .badge {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: #334155;
+    color: var(--muted);
+  }
+  .badge.connected { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+  .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+
+  .pill-bar {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--panel-border);
+    scrollbar-width: none;
+  }
+  .pill-bar::-webkit-scrollbar { display: none; }
+  .pill {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px 16px;
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    align-items: center;
+  }
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button.btn {
+    background: #334155;
+    color: var(--text);
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  button.btn.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  button.btn.stop { background: var(--red); color: #fff; border-color: var(--red); }
+  button.btn.active-toggle { background: rgba(168, 85, 247, 0.25); border-color: var(--purple); color: #e9d5ff; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+  .lesson-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .lesson-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+  .theory-tag {
+    font-size: 0.78rem;
+    color: #bae6fd;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+  .cue-box {
+    font-size: 0.86rem;
+    color: #cbd5e1;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+
+  .status-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .timing-pill {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    min-width: 135px;
+    text-align: center;
+  }
+  .timing-pocket { color: var(--green); border-color: var(--green); }
+  .timing-early { color: var(--amber); border-color: var(--amber); }
+  .timing-late { color: #fb923c; border-color: #fb923c; }
+
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 8px;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+  }
+  #beatCanvas { height: 74px; margin-bottom: 10px; }
+  #pianoCanvas { height: 155px; touch-action: none; cursor: pointer; }
+
+  .drone-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--panel-border);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .drone-btn {
+    padding: 5px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--panel-border);
+    background: #0f172a;
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .drone-btn.on { background: rgba(34, 197, 94, 0.22); border-color: var(--green); color: #86efac; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>🎹 Piano Rhythm & Theory Studio</span>
+    <span id="midiBadge" class="badge warn">MIDI: Checking...</span>
+  </div>
+  <div class="control-row">
+    <span id="streakDisplay" class="badge">Clean Reps: 0</span>
+    <button id="startStopBtn" class="btn primary">▶ Start Groove</button>
+  </div>
+</header>
+
+<div class="pill-bar" id="moduleBar"></div>
+
+<main>
+  <div class="card">
+    <div class="controls-grid">
+      <div class="control-group">
+        <span>Practice Mode</span>
+        <div class="control-row">
+          <button id="modeWaitBtn" class="btn active-toggle" style="flex:1">Wait Mode</button>
+          <button id="modeGrooveBtn" class="btn" style="flex:1">Groove Clock</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span>Tempo: <strong id="bpmVal" style="color:var(--text)">65 BPM</strong></span>
+        <div class="control-row">
+          <button class="btn" id="bpmDown">−</button>
+          <input type="range" id="bpmSlider" min="45" max="115" value="65">
+          <button class="btn" id="bpmUp">+</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span>Piano / Click Vol: <strong id="volVal" style="color:var(--text)">70%</strong></span>
+        <input type="range" id="volSlider" min="5" max="100" value="70">
+      </div>
+
+      <div class="control-group">
+        <span>Step Navigation</span>
+        <div class="control-row">
+          <button class="btn" id="prevStepBtn" style="flex:1">← Prev</button>
+          <button class="btn" id="nextStepBtn" style="flex:1">Skip →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="drone-bar">
+      <span>Pure Sine Anchor (QC35 ANC Pitch Lock):</span>
+      <button class="drone-btn" data-freq="130.81" data-note="C3">C3 (131Hz)</button>
+      <button class="drone-btn" data-freq="138.59" data-note="C#3">C#3 (139Hz)</button>
+      <button class="drone-btn" data-freq="146.83" data-note="D3">D3 (147Hz)</button>
+      <button class="drone-btn" data-freq="220.00" data-note="A3">A3 Break (220Hz)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lesson-header">
+      <h2 class="lesson-title" id="lessonTitle">Loading...</h2>
+      <span class="theory-tag" id="theoryTag">Formula</span>
+    </div>
+    <div class="cue-box" id="lessonCue"></div>
+
+    <div class="status-strip">
+      <span id="targetPrompt">Target: --</span>
+      <span id="timingFeedback" class="timing-pill">Ready</span>
+    </div>
+
+    <canvas id="beatCanvas"></canvas>
+    <canvas id="pianoCanvas"></canvas>
+    <div style="font-size:0.75rem; color:var(--muted); margin-top:6px; display:flex; justify-content:space-between;">
+      <span>Blue = Target Keys • Green = Your Keys (USB MIDI or Tap Screen)</span>
+      <span id="stepCounter">Step 1 / 4</span>
+    </div>
+  </div>
+</main>
+
+<script>
+// ==========================================
+// 1. CURRICULUM DATA (Rhythm, Chords, Theory)
+// ==========================================
+const MODULES = [
+  {
+    id: "rhythm_pulse",
+    pill: "1. Rhythm & Subdivision",
+    title: "Module 1: Quarter & Off-Beat Pulse (C4 – G4)",
+    theory: "Subdivision: 1 & 2 & 3 & 4 &",
+    cue: "Lock into the visual beat bar before pressing. Land within ±160ms of the highlighted beat to train internal groove for both piano and cajón.",
+    defaultBpm: 60,
+    steps: [
+      { label: "Beat 1: C4 (Thumb R1)", notes: [60], beat: 0, fingers: {60: "R1"} },
+      { label: "Beat 2: E4 (Middle R3)", notes: [64], beat: 1, fingers: {64: "R3"} },
+      { label: "Beat 3: G4 (Pinky R5)", notes: [67], beat: 2, fingers: {67: "R5"} },
+      { label: "Beat 4: E4 (Middle R3)", notes: [64], beat: 3, fingers: {64: "R3"} },
+      { label: "Beat 1: D4 (Index R2)", notes: [62], beat: 0, fingers: {62: "R2"} },
+      { label: "Beat 2: F4 (Ring R4)", notes: [65], beat: 1, fingers: {65: "R4"} },
+      { label: "Beat 3: E4 (Middle R3)", notes: [64], beat: 2, fingers: {64: "R3"} },
+      { label: "Beat 4: C4 (Thumb R1)", notes: [60], beat: 3, fingers: {60: "R1"} }
+    ]
+  },
+  {
+    id: "chord_anatomy",
+    pill: "2. Chord Intervals",
+    title: "Module 2: Major vs. Minor Triad Anatomy",
+    theory: "Major = 0-4-7 | Minor = 0-3-7",
+    cue: "Build each 3-note chord cleanly in Wait Mode first, then switch to Groove Clock and land all 3 notes together on Beat 1.",
+    defaultBpm: 58,
+    steps: [
+      { label: "C Major (C4 - E4 - G4) [0-4-7]", notes: [60, 64, 67], beat: 0, fingers: {60:"R1", 64:"R3", 67:"R5"} },
+      { label: "C Minor (C4 - Eb4 - G4) [0-3-7]", notes: [60, 63, 67], beat: 0, fingers: {60:"R1", 63:"R3", 67:"R5"} },
+      { label: "F Major (F3 - A3 - C4) [0-4-7]", notes: [53, 57, 60], beat: 0, fingers: {53:"R1", 57:"R3", 60:"R5"} },
+      { label: "G Major (G3 - B3 - D4) [0-4-7]", notes: [55, 59, 62], beat: 0, fingers: {55:"R1", 59:"R3", 62:"R5"} },
+      { label: "A Minor (A3 - C4 - E4) [0-3-7]", notes: [57, 60, 64], beat: 0, fingers: {57:"R1", 60:"R3", 64:"R5"} }
+    ]
+  },
+  {
+    id: "voice_leading",
+    pill: "3. Smooth Inversions",
+    title: "Module 3: I – V – vi – IV Minimal-Motion Voicings",
+    theory: "Common-Tone Voice Leading",
+    cue: "Notice how 1 or 2 fingers stay anchored between chords! Keep shoulders dropped and elbows relaxed—let arm weight drop into the keys.",
+    defaultBpm: 62,
+    steps: [
+      { label: "I: C Major Root (C4 - E4 - G4)", notes: [60, 64, 67], beat: 0, fingers: {60:"R1", 64:"R3", 67:"R5"} },
+      { label: "V: G/B Inversion (B3 - D4 - G4)", notes: [59, 62, 67], beat: 0, fingers: {59:"R1", 62:"R2", 67:"R5"} },
+      { label: "vi: Am/C Inversion (C4 - E4 - A4)", notes: [60, 64, 69], beat: 0, fingers: {60:"R1", 64:"R3", 69:"R5"} },
+      { label: "IV: F/C Inversion (C4 - F4 - A4)", notes: [60, 65, 69], beat: 0, fingers: {60:"R1", 65:"R3", 69:"R5"} }
+    ]
+  },
+  {
+    id: "groove_accompaniment",
+    pill: "4. Two-Hand Pop Groove",
+    title: "Module 4: Bass + Chord Pop Split ('Boom-Chuck')",
+    theory: "Beat 1 Bass (LH) → Beat 2 Chord (RH)",
+    cue: "Left hand anchors the root on Beats 1 & 3; right hand answers with the chord on Beats 2 & 4. Great loop for practicing short staccato vocal phrases on top.",
+    defaultBpm: 68,
+    steps: [
+      { label: "Beat 1: C3 Bass (LH)", notes: [48], beat: 0, fingers: {48:"L5"} },
+      { label: "Beat 2: C Major Chord (RH)", notes: [60, 64, 67], beat: 1, fingers: {60:"R1", 64:"R3", 67:"R5"} },
+      { label: "Beat 3: G2 Bass (LH)", notes: [43], beat: 2, fingers: {43:"L5"} },
+      { label: "Beat 4: G/B Chord (RH)", notes: [59, 62, 67], beat: 3, fingers: {59:"R1", 62:"R2", 67:"R5"} },
+      { label: "Beat 1: A2 Bass (LH)", notes: [45], beat: 0, fingers: {45:"L5"} },
+      { label: "Beat 2: Am/C Chord (RH)", notes: [60, 64, 69], beat: 1, fingers: {60:"R1", 64:"R3", 69:"R5"} },
+      { label: "Beat 3: F2 Bass (LH)", notes: [41], beat: 2, fingers: {41:"L5"} },
+      { label: "Beat 4: F/C Chord (RH)", notes: [60, 65, 69], beat: 3, fingers: {60:"R1", 65:"R3", 69:"R5"} }
+    ]
+  },
+  {
+    id: "db_song_map",
+    pill: "5. Db Song Key (真愛)",
+    title: "Module 5: Key of Db Major (Db – Ab – Bbm – Gb)",
+    theory: "5-Flat Black-Key Ergonomics",
+    cue: "Black keys sit higher and naturally fit longer fingers (2, 3, 4). Practice the exact chord progression of your target song without wrist strain.",
+    defaultBpm: 60,
+    steps: [
+      { label: "Db Major (Db4 - F4 - Ab4)", notes: [61, 65, 68], beat: 0, fingers: {61:"R2", 65:"R1", 68:"R4"} },
+      { label: "Ab Major (C4 - Eb4 - Ab4)", notes: [60, 63, 68], beat: 0, fingers: {60:"R1", 63:"R2", 68:"R5"} },
+      { label: "Bb Minor (Db4 - F4 - Bb4)", notes: [61, 65, 70], beat: 0, fingers: {61:"R2", 65:"R1", 70:"R5"} },
+      { label: "Gb Major (Db4 - Gb4 - Bb4)", notes: [61, 66, 70], beat: 0, fingers: {61:"R1", 66:"R3", 70:"R5"} }
+    ]
+  }
+];
+
+// ==========================================
+// 2. STATE & PERSISTENCE
+// ==========================================
+const STATE = {
+  moduleIdx: Number(localStorage.getItem("prs_mod") || 0),
+  stepIdx: 0,
+  waitMode: true,
+  isPlaying: false,
+  bpm: 65,
+  volume: 0.7,
+  cleanReps: Number(localStorage.getItem("prs_reps") || 0),
+  activeNotes: new Set(),
+  lastNoteTimes: new Map(),
+  beatPhase: 0, // 0.0 to 4.0
+  lastBeatInt: -1,
+  lastFrameTime: performance.now(),
+  droneOsc: null,
+  droneGain: null,
+  activeDroneFreq: null
+};
+
+// ==========================================
+// 3. WEB AUDIO ENGINE (Piano Synth + Click + Pure Sine Drone)
+// ==========================================
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function midiToFreq(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+function playPianoTone(midi, velocity = 0.8) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const freq = midiToFreq(midi);
+
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const filter = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+
+  osc1.type = "triangle";
+  osc2.type = "sine";
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.frequency.setValueAtTime(freq * 2, now);
+
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1400, now);
+  filter.frequency.exponentialRampToValueAtTime(420, now + 0.9);
+
+  const peak = STATE.volume * velocity * 0.35;
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(peak, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.1);
+
+  const subGain = audioCtx.createGain();
+  subGain.gain.value = 0.25;
+
+  osc1.connect(filter);
+  osc2.connect(subGain);
+  subGain.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + 1.15);
+  osc2.stop(now + 1.15);
+}
+
+function playMetronomeClick(beatIdx) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(beatIdx === 0 ? 1050 : 780, now);
+
+  const vol = STATE.volume * (beatIdx === 0 ? 0.28 : 0.16);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.05);
+}
+
+function toggleSineDrone(freq, btnEl) {
+  ensureAudio();
+  document.querySelectorAll(".drone-btn").forEach(b => b.classList.remove("on"));
+  if (STATE.droneOsc) {
+    try { STATE.droneOsc.stop(); } catch (e) {}
+    STATE.droneOsc = null;
+    if (STATE.activeDroneFreq === freq) {
+      STATE.activeDroneFreq = null;
+      return;
+    }
+  }
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sine"; // Pure sine wave for QC35 ANC beat-frequency lock
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(STATE.volume * 0.22, now);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+
+  STATE.droneOsc = osc;
+  STATE.droneGain = gain;
+  STATE.activeDroneFreq = freq;
+  btnEl.classList.add("on");
+}
+
+// ==========================================
+// 4. WEBMIDI SETUP (Android Chrome / Desktop)
+// ==========================================
+const midiBadge = document.getElementById("midiBadge");
+if (navigator.requestMIDIAccess) {
+  navigator.requestMIDIAccess().then(access => {
+    const updateInputs = () => {
+      const inputs = Array.from(access.inputs.values());
+      if (inputs.length > 0) {
+        midiBadge.textContent = `MIDI: ${inputs[0].name}`;
+        midiBadge.className = "badge connected";
+        inputs.forEach(input => { input.onmidimessage = handleMIDIMessage; });
+      } else {
+        midiBadge.textContent = "MIDI: Ready (Plug USB or Tap Keys)";
+        midiBadge.className = "badge warn";
+      }
+    };
+    updateInputs();
+    access.onstatechange = updateInputs;
+  }).catch(() => {
+    midiBadge.textContent = "MIDI: HTTPS Needed (Touch Keys Active)";
+    midiBadge.className = "badge warn";
+  });
+} else {
+  midiBadge.textContent = "MIDI: Touch Keys Mode";
+}
+
+function handleMIDIMessage(msg) {
+  const [status, note, velocity] = msg.data;
+  const cmd = status & 0xf0;
+  if (cmd === 0x90 && velocity > 0) {
+    noteOn(note, velocity / 127);
+  } else if (cmd === 0x80 || (cmd === 0x90 && velocity === 0)) {
+    noteOff(note);
+  }
+}
+
+function noteOn(midi, vel = 0.8) {
+  STATE.activeNotes.add(midi);
+  STATE.lastNoteTimes.set(midi, performance.now());
+  playPianoTone(midi, vel);
+  evaluateStepMatch();
+}
+
+function noteOff(midi) {
+  STATE.activeNotes.delete(midi);
+}
+
+// ==========================================
+// 5. LESSON & TIMING EVALUATION
+// ==========================================
+function currentModule() { return MODULES[STATE.moduleIdx]; }
+function currentStep() {
+  const mod = currentModule();
+  return mod.steps[STATE.stepIdx % mod.steps.length];
+}
+
+function evaluateStepMatch() {
+  const step = currentStep();
+  const allPressed = step.notes.every(n => STATE.activeNotes.has(n));
+  if (!allPressed) return;
+
+  // Check simultaneity for chords (within 85ms)
+  if (step.notes.length > 1) {
+    const times = step.notes.map(n => STATE.lastNoteTimes.get(n) || 0);
+    const spread = Math.max(...times) - Math.min(...times);
+    if (spread > 95) {
+      setTimingUI("Land fingers together!", "timing-early");
+      return;
+    }
+  }
+
+  if (STATE.waitMode || !STATE.isPlaying) {
+    setTimingUI("Clean Shape! ✓", "timing-pocket");
+    advanceStep();
+  } else {
+    // Compare beatPhase to target beat (0..3)
+    const targetBeat = step.beat;
+    let diffBeats = STATE.beatPhase - targetBeat;
+    if (diffBeats > 2) diffBeats -= 4;
+    if (diffBeats < -2) diffBeats += 4;
+    const msPerBeat = 60000 / STATE.bpm;
+    const diffMs = Math.round(diffBeats * msPerBeat);
+
+    if (Math.abs(diffMs) <= 175) {
+      setTimingUI(`In Pocket (${diffMs >= 0 ? "+" : ""}${diffMs}ms)`, "timing-pocket");
+      advanceStep();
+    } else if (diffMs < -175) {
+      setTimingUI(`Early (${diffMs}ms)`, "timing-early");
+    } else {
+      setTimingUI(`Late (+${diffMs}ms)`, "timing-late");
+    }
+  }
+}
+
+function advanceStep() {
+  STATE.cleanReps++;
+  localStorage.setItem("prs_reps", STATE.cleanReps);
+  document.getElementById("streakDisplay").textContent = `Clean Reps: ${STATE.cleanReps}`;
+  STATE.stepIdx = (STATE.stepIdx + 1) % currentModule().steps.length;
+  updateLessonUI();
+}
+
+function setTimingUI(text, cls) {
+  const el = document.getElementById("timingFeedback");
+  el.textContent = text;
+  el.className = `timing-pill ${cls}`;
+}
+
+// ==========================================
+// 6. 60FPS CANVAS (Beat Bar + 2.5 Octave Piano)
+// ==========================================
+const beatCanvas = document.getElementById("beatCanvas");
+const beatCtx = beatCanvas.getContext("2d");
+const pianoCanvas = document.getElementById("pianoCanvas");
+const pianoCtx = pianoCanvas.getContext("2d");
+
+const START_MIDI = 41; // F2
+const END_MIDI = 72;   // C5
+let keyRects = [];
+
+function isBlackKey(m) {
+  return [1, 3, 6, 8, 10].includes(m % 12);
+}
+
+function midiName(m) {
+  const names = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  return names[m % 12] + (Math.floor(m / 12) - 1);
+}
+
+function drawBeatBar() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = beatCanvas.clientWidth;
+  const h = beatCanvas.clientHeight;
+  if (beatCanvas.width !== w * dpr) {
+    beatCanvas.width = w * dpr;
+    beatCanvas.height = h * dpr;
+  }
+  beatCtx.save();
+  beatCtx.scale(dpr, dpr);
+  beatCtx.clearRect(0, 0, w, h);
+
+  const step = currentStep();
+  const boxW = w / 4;
+
+  for (let b = 0; b < 4; b++) {
+    const x = b * boxW;
+    const isTarget = (b === step.beat);
+    beatCtx.fillStyle = isTarget ? "rgba(56, 189, 248, 0.22)" : "rgba(30, 41, 59, 0.55)";
+    beatCtx.fillRect(x + 4, 8, boxW - 8, h - 16);
+
+    beatCtx.strokeStyle = isTarget ? "#38bdf8" : "#334155";
+    beatCtx.lineWidth = isTarget ? 2 : 1;
+    beatCtx.strokeRect(x + 4, 8, boxW - 8, h - 16);
+
+    // Subdivision tick ("&")
+    beatCtx.strokeStyle = "#475569";
+    beatCtx.beginPath();
+    beatCtx.moveTo(x + boxW / 2, h - 16);
+    beatCtx.lineTo(x + boxW / 2, h - 8);
+    beatCtx.stroke();
+
+    beatCtx.fillStyle = isTarget ? "#38bdf8" : "#94a3b8";
+    beatCtx.font = "bold 15px sans-serif";
+    beatCtx.textAlign = "center";
+    beatCtx.fillText(isTarget ? `BEAT ${b + 1} ★` : `${b + 1}`, x + boxW / 2, h / 2 + 5);
+  }
+
+  // Sweeping cursor when Groove Clock is running
+  if (STATE.isPlaying) {
+    const cursorX = (STATE.beatPhase / 4) * w;
+    beatCtx.strokeStyle = "#22c55e";
+    beatCtx.lineWidth = 3;
+    beatCtx.beginPath();
+    beatCtx.moveTo(cursorX, 4);
+    beatCtx.lineTo(cursorX, h - 4);
+    beatCtx.stroke();
+  }
+  beatCtx.restore();
+}
+
+function drawPiano() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = pianoCanvas.clientWidth;
+  const h = pianoCanvas.clientHeight;
+  if (pianoCanvas.width !== w * dpr) {
+    pianoCanvas.width = w * dpr;
+    pianoCanvas.height = h * dpr;
+  }
+  pianoCtx.save();
+  pianoCtx.scale(dpr, dpr);
+  pianoCtx.clearRect(0, 0, w, h);
+
+  const step = currentStep();
+  const targetSet = new Set(step.notes);
+  keyRects = [];
+
+  const whiteKeys = [];
+  for (let m = START_MIDI; m <= END_MIDI; m++) {
+    if (!isBlackKey(m)) whiteKeys.push(m);
+  }
+  const whiteW = w / whiteKeys.length;
+
+  // Draw white keys first
+  whiteKeys.forEach((m, idx) => {
+    const x = idx * whiteW;
+    const isPressed = STATE.activeNotes.has(m);
+    const isTarget = targetSet.has(m);
+
+    pianoCtx.fillStyle = isPressed ? "#22c55e" : (isTarget ? "#bae6fd" : "#f8fafc");
+    pianoCtx.fillRect(x + 1, 2, whiteW - 2, h - 4);
+    pianoCtx.strokeStyle = "#64748b";
+    pianoCtx.strokeRect(x + 1, 2, whiteW - 2, h - 4);
+
+    if (m % 12 === 0 || isTarget) {
+      pianoCtx.fillStyle = isPressed ? "#052e16" : (isTarget ? "#0369a1" : "#64748b");
+      pianoCtx.font = "bold 10px sans-serif";
+      pianoCtx.textAlign = "center";
+      pianoCtx.fillText(step.fingers?.[m] || midiName(m), x + whiteW / 2, h - 10);
+    }
+    keyRects.push({ midi: m, x, y: 0, w: whiteW, h, black: false });
+  });
+
+  // Draw black keys on top
+  const blackW = whiteW * 0.62;
+  const blackH = h * 0.60;
+  let whiteIdx = 0;
+  for (let m = START_MIDI; m <= END_MIDI; m++) {
+    if (!isBlackKey(m)) {
+      whiteIdx++;
+    } else {
+      const x = whiteIdx * whiteW - blackW / 2;
+      const isPressed = STATE.activeNotes.has(m);
+      const isTarget = targetSet.has(m);
+
+      pianoCtx.fillStyle = isPressed ? "#22c55e" : (isTarget ? "#0284c7" : "#0f172a");
+      pianoCtx.fillRect(x, 2, blackW, blackH);
+      pianoCtx.strokeStyle = "#334155";
+      pianoCtx.strokeRect(x, 2, blackW, blackH);
+
+      if (isTarget) {
+        pianoCtx.fillStyle = "#fff";
+        pianoCtx.font = "bold 9px sans-serif";
+        pianoCtx.textAlign = "center";
+        pianoCtx.fillText(step.fingers?.[m] || "", x + blackW / 2, blackH - 8);
+      }
+      keyRects.unshift({ midi: m, x, y: 0, w: blackW, h: blackH, black: true });
+    }
+  }
+  pianoCtx.restore();
+}
+
+// Touch / Mouse support on canvas keyboard
+function handleCanvasPointer(e, isDown) {
+  const rect = pianoCanvas.getBoundingClientRect();
+  const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
+  const y = (e.clientY || e.touches?.[0]?.clientY) - rect.top;
+  const hit = keyRects.find(k => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h);
+  if (!hit) return;
+  if (isDown) noteOn(hit.midi, 0.75);
+  else noteOff(hit.midi);
+}
+pianoCanvas.addEventListener("pointerdown", e => { e.preventDefault(); handleCanvasPointer(e, true); });
+window.addEventListener("pointerup", () => { STATE.activeNotes.clear(); });
+
+// ==========================================
+// 7. MAIN LOOP & UI WIRING
+// ==========================================
+function tick(now) {
+  const dt = Math.min((now - STATE.lastFrameTime) / 1000, 0.1);
+  STATE.lastFrameTime = now;
+
+  if (STATE.isPlaying) {
+    const beatsPerSec = STATE.bpm / 60;
+    STATE.beatPhase = (STATE.beatPhase + dt * beatsPerSec) % 4;
+    const beatInt = Math.floor(STATE.beatPhase);
+    if (beatInt !== STATE.lastBeatInt) {
+      STATE.lastBeatInt = beatInt;
+      playMetronomeClick(beatInt);
+    }
+  }
+  drawBeatBar();
+  drawPiano();
+  requestAnimationFrame(tick);
+}
+
+function updateLessonUI() {
+  const mod = currentModule();
+  const step = currentStep();
+  document.getElementById("lessonTitle").textContent = mod.title;
+  document.getElementById("theoryTag").textContent = mod.theory;
+  document.getElementById("lessonCue").textContent = mod.cue;
+  document.getElementById("targetPrompt").textContent = `Target: ${step.label}`;
+  document.getElementById("stepCounter").textContent = `Step ${(STATE.stepIdx % mod.steps.length) + 1} / ${mod.steps.length}`;
+  document.getElementById("streakDisplay").textContent = `Clean Reps: ${STATE.cleanReps}`;
+
+  document.querySelectorAll(".pill").forEach((p, idx) => {
+    p.classList.toggle("active", idx === STATE.moduleIdx);
+  });
+}
+
+function initUI() {
+  const bar = document.getElementById("moduleBar");
+  MODULES.forEach((m, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "pill";
+    btn.textContent = m.pill;
+    btn.onclick = () => {
+      STATE.moduleIdx = idx;
+      STATE.stepIdx = 0;
+      STATE.bpm = m.defaultBpm;
+      document.getElementById("bpmSlider").value = STATE.bpm;
+      document.getElementById("bpmVal").textContent = `${STATE.bpm} BPM`;
+      localStorage.setItem("prs_mod", idx);
+      updateLessonUI();
+    };
+    bar.appendChild(btn);
+  });
+
+  const startStopBtn = document.getElementById("startStopBtn");
+  startStopBtn.onclick = async () => {
+    ensureAudio();
+    STATE.isPlaying = !STATE.isPlaying;
+    if (STATE.isPlaying) {
+      STATE.beatPhase = 0;
+      STATE.lastBeatInt = -1;
+      STATE.waitMode = false;
+      syncModeButtons();
+      startStopBtn.textContent = "⏹ Stop";
+      startStopBtn.className = "btn stop";
+      if ("wakeLock" in navigator) {
+        try { await navigator.wakeLock.request("screen"); } catch (e) {}
+      }
+    } else {
+      startStopBtn.textContent = "▶ Start Groove";
+      startStopBtn.className = "btn primary";
+    }
+  };
+
+  const syncModeButtons = () => {
+    document.getElementById("modeWaitBtn").classList.toggle("active-toggle", STATE.waitMode);
+    document.getElementById("modeGrooveBtn").classList.toggle("active-toggle", !STATE.waitMode);
+  };
+  document.getElementById("modeWaitBtn").onclick = () => { STATE.waitMode = true; syncModeButtons(); };
+  document.getElementById("modeGrooveBtn").onclick = () => { STATE.waitMode = false; syncModeButtons(); };
+
+  const bpmSlider = document.getElementById("bpmSlider");
+  const setBpm = val => {
+    STATE.bpm = Math.max(45, Math.min(115, val));
+    bpmSlider.value = STATE.bpm;
+    document.getElementById("bpmVal").textContent = `${STATE.bpm} BPM`;
+  };
+  bpmSlider.oninput = e => setBpm(Number(e.target.value));
+  document.getElementById("bpmDown").onclick = () => setBpm(STATE.bpm - 2);
+  document.getElementById("bpmUp").onclick = () => setBpm(STATE.bpm + 2);
+
+  document.getElementById("volSlider").oninput = e => {
+    STATE.volume = Number(e.target.value) / 100;
+    document.getElementById("volVal").textContent = `${e.target.value}%`;
+    if (STATE.droneGain) STATE.droneGain.gain.value = STATE.volume * 0.22;
+  };
+
+  document.getElementById("prevStepBtn").onclick = () => {
+    const len = currentModule().steps.length;
+    STATE.stepIdx = (STATE.stepIdx - 1 + len) % len;
+    updateLessonUI();
+  };
+  document.getElementById("nextStepBtn").onclick = () => {
+    STATE.stepIdx = (STATE.stepIdx + 1) % currentModule().steps.length;
+    updateLessonUI();
+  };
+
+  document.querySelectorAll(".drone-btn").forEach(btn => {
+    btn.onclick = () => toggleSineDrone(Number(btn.dataset.freq), btn);
+  });
+
+  updateLessonUI();
+  requestAnimationFrame(tick);
+}
+
+initUI();
+</script>
+</body>
+</html>
